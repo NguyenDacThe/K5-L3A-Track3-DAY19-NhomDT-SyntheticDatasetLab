@@ -54,7 +54,7 @@ Commit `35ff2a5`. Chạy `python -m lab19.run_lab rescore --dry-run` để tính
 
 [README bài làm](lab19/README.md) tóm tắt điều kiện chấm, kết quả và giới hạn. [Rubric](RUBRIC.md)
 
-Lượt chính thức dùng Qwen2.5 Instruct 1.5B Q4_K_M, tên model trong log là `qwen2.5:1.5b`. Nhóm chạy `llama-server` trên CPU trong máy ảo Linux sau khi bản dựng sẵn gặp lỗi khi khởi động. Log ghi lượt chính thức từ 13:59:07 đến 14:00:37 ngày 03/12/2026 (UTC+7), sau khung nộp 12:45–13:00 ghi trong đề. Các pilot và bản chạy lại v2 có log riêng. Phản hồi SmolLM2 thử ban đầu chưa được lưu trong repo.
+Lượt chính thức dùng Qwen2.5 Instruct 1.5B Q4_K_M, tên model trong log là `qwen2.5:1.5b`. Nhóm chạy `llama-server` trên CPU trong máy ảo Linux sau khi bản dựng sẵn gặp lỗi khi khởi động. Các pilot và bản chạy lại v2 có log riêng. Phản hồi SmolLM2 thử ban đầu chưa được lưu trong repo.
 
 Để sinh thêm dữ liệu, chuẩn bị Python 3.10 trở lên, Hugging Face CLI và `llama-server`. Tải model và mở máy chủ trong một terminal. [Tệp model](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/blob/main/qwen2.5-1.5b-instruct-q4_k_m.gguf) · [Tài liệu llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 

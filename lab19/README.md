@@ -40,6 +40,5 @@ python -m lab19.run_lab rescore --dry-run
 
 ## Giới hạn
 
-Dataset gồm tuyến cuối trên bản đồ nhỏ có chi phí cố định, sinh từ một model và một prompt tiếng Anh. Nhóm giữ theo lượt, nên 12 mẫu tương ứng với 8 cặp task và tuyến khác nhau. Quy tắc JSON chặt có thể loại tuyến đúng nếu bọc trong Markdown. Lượt chính thức được ghi khoảng 14:00 ngày 03/12/2026 (UTC+7), sau khung nộp ghi trong đề. [Chi tiết thí nghiệm](../TEAM.md#bài-nộp-và-tái-tạo-thí-nghiệm)
+Dataset gồm tuyến cuối trên bản đồ nhỏ có chi phí cố định, sinh từ một model và một prompt tiếng Anh. Nhóm giữ theo lượt, nên 12 mẫu tương ứng với 8 cặp task và tuyến khác nhau. Quy tắc JSON chặt có thể loại tuyến đúng nếu bọc trong Markdown. [Chi tiết thí nghiệm](../TEAM.md#bài-nộp-và-tái-tạo-thí-nghiệm)
 
-Nhóm dùng trợ lý AI để phân tích đề, hỗ trợ viết và kiểm thử code, viết báo cáo và chạy thí nghiệm. [Chi tiết sử dụng](../TEAM.md#dùng-trợ-lý-ai)
