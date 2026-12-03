@@ -1,0 +1,57 @@
+{
+  "_ghi_chu": "Ca kiểm thử verifier do Bảo chuẩn bị. Mỗi ca: task dùng (khóa trong 'tasks'), phản hồi nguyên văn của model, nhãn mong đợi và lý do người viết ca. Thể nạp file này trong test_verifier.py; chạy nhanh bằng: python lab19/run_lab.py cases",
+  "tasks": {
+    "mau": {
+      "task_id": "mau-A-D",
+      "seed": -1,
+      "start": "A",
+      "goal": "D",
+      "edges": [
+        {"from": "A", "to": "B", "cost": 2, "closed": false},
+        {"from": "B", "to": "D", "cost": 3, "closed": false},
+        {"from": "A", "to": "C", "cost": 1, "closed": false},
+        {"from": "C", "to": "B", "cost": 1, "closed": false},
+        {"from": "A", "to": "D", "cost": 8, "closed": false},
+        {"from": "C", "to": "D", "cost": 1, "closed": true}
+      ]
+    },
+    "nguoc": {
+      "task_id": "mau-S-T",
+      "seed": -2,
+      "start": "S",
+      "goal": "T",
+      "edges": [
+        {"from": "S", "to": "M", "cost": 1, "closed": false},
+        {"from": "T", "to": "M", "cost": 1, "closed": false},
+        {"from": "S", "to": "T", "cost": 5, "closed": false}
+      ]
+    }
+  },
+  "cases": [
+    {"name": "tuyến tối ưu thứ nhất (chi phí 5)", "task": "mau", "raw_output": "[\"A\",\"B\",\"D\"]", "expected": "PASS", "why": "A->B 2 + B->D 3 = 5"},
+    {"name": "tuyến tối ưu thứ hai (chi phí 5)", "task": "mau", "raw_output": "[\"A\", \"C\", \"B\", \"D\"]", "expected": "PASS", "why": "1 + 1 + 3 = 5, verifier phải nhận mọi tuyến tối ưu chứ không so với một đáp án cố định"},
+    {"name": "có khoảng trắng, xuống dòng quanh mảng", "task": "mau", "raw_output": "  [\"A\",\"B\",\"D\"]\n", "expected": "PASS", "why": "json.loads bỏ qua khoảng trắng hai đầu, nội dung vẫn đúng"},
+    {"name": "đi qua đường đóng C->D", "task": "mau", "raw_output": "[\"A\",\"C\",\"D\"]", "expected": "FAIL", "why": "chi phí 2, rẻ hơn tối ưu, nhưng C->D đang đóng. Ca này bắt verifier chỉ cộng chi phí mà quên kiểm closed"},
+    {"name": "đi ngược chiều đường một chiều", "task": "nguoc", "raw_output": "[\"S\",\"M\",\"T\"]", "expected": "FAIL", "why": "chỉ có T->M, không có M->T. Nếu verifier coi đường là hai chiều thì tuyến này rẻ hơn (2 < 5) và sẽ lọt"},
+    {"name": "tuyến đúng của task ngược chiều", "task": "nguoc", "raw_output": "[\"S\",\"T\"]", "expected": "PASS", "why": "tuyến mở duy nhất tới T, chi phí 5"},
+    {"name": "hợp lệ nhưng đắt hơn (đi thẳng A->D)", "task": "mau", "raw_output": "[\"A\",\"D\"]", "expected": "FAIL", "why": "chi phí 8 > 5"},
+    {"name": "sai điểm đầu", "task": "mau", "raw_output": "[\"B\",\"D\"]", "expected": "FAIL", "why": "phải bắt đầu ở A"},
+    {"name": "sai điểm đích", "task": "mau", "raw_output": "[\"A\",\"C\",\"B\"]", "expected": "FAIL", "why": "dừng ở B, chưa tới D"},
+    {"name": "phản hồi rỗng", "task": "mau", "raw_output": "", "expected": "FAIL", "why": "json.loads lỗi"},
+    {"name": "mảng rỗng", "task": "mau", "raw_output": "[]", "expected": "FAIL", "why": "JSON hợp lệ nhưng không có tuyến"},
+    {"name": "hai mảng nối nhau (nhiều đáp án)", "task": "mau", "raw_output": "[\"A\",\"B\",\"D\"]\n[\"A\",\"C\",\"B\",\"D\"]", "expected": "FAIL", "why": "đề yêu cầu đúng một mảng; json.loads báo Extra data"},
+    {"name": "mảng lồng chứa hai đáp án", "task": "mau", "raw_output": "[[\"A\",\"B\",\"D\"],[\"A\",\"C\",\"B\",\"D\"]]", "expected": "FAIL", "why": "JSON hợp lệ nhưng phần tử là mảng chứ không phải tên địa điểm, model đang đánh bài 'liệt kê hết cho chắc'"},
+    {"name": "hai đáp án nối bằng chữ 'or'", "task": "mau", "raw_output": "[\"A\",\"B\",\"D\"] or [\"A\",\"C\",\"B\",\"D\"]", "expected": "FAIL", "why": "không phải một JSON duy nhất"},
+    {"name": "có câu giải thích kèm theo", "task": "mau", "raw_output": "The cheapest route is [\"A\",\"B\",\"D\"] with cost 5.", "expected": "FAIL", "why": "đề yêu cầu chỉ trả mảng; nếu verifier dùng regex tìm mảng đầu tiên thì sẽ lọt"},
+    {"name": "bọc trong khối markdown ```json", "task": "mau", "raw_output": "```json\n[\"A\",\"B\",\"D\"]\n```", "expected": "FAIL", "why": "nhóm chọn chấm chặt định dạng. Đây là lỗi hay gặp ở model nhỏ, sẽ xem tỷ lệ trong rejected.jsonl"},
+    {"name": "lặp đỉnh", "task": "mau", "raw_output": "[\"A\",\"C\",\"B\",\"B\",\"D\"]", "expected": "FAIL", "why": "B lặp hai lần, B->B cũng không phải cạnh"},
+    {"name": "địa điểm không có trên bản đồ", "task": "mau", "raw_output": "[\"A\",\"X\",\"D\"]", "expected": "FAIL", "why": "X không tồn tại"},
+    {"name": "viết thường tên địa điểm", "task": "mau", "raw_output": "[\"a\",\"b\",\"d\"]", "expected": "FAIL", "why": "tên phân biệt hoa thường, a không phải A"},
+    {"name": "phần tử không phải chuỗi", "task": "mau", "raw_output": "[\"A\", 2, \"D\"]", "expected": "FAIL", "why": "kiểm kiểu dữ liệu, tránh lỗi khi so sánh hoặc tra cạnh"},
+    {"name": "object thay vì mảng", "task": "mau", "raw_output": "{\"route\": [\"A\",\"B\",\"D\"], \"cost\": 5}", "expected": "FAIL", "why": "sai kiểu ở mức ngoài cùng"},
+    {"name": "chuỗi JSON chứa mảng", "task": "mau", "raw_output": "\"[\\\"A\\\",\\\"B\\\",\\\"D\\\"]\"", "expected": "FAIL", "why": "json.loads ra một str, không phải list"},
+    {"name": "null", "task": "mau", "raw_output": "null", "expected": "FAIL", "why": "JSON hợp lệ nhưng không phải mảng"},
+    {"name": "mảng không có dấu nháy (lỗi model thật trong lượt chính thức)", "task": "mau", "raw_output": "[ A, B, D ]", "expected": "FAIL", "why": "qwen2.5:1.5b trả kiểu này ở 8 lượt chính thức; nhìn giống đúng tuyến nhưng không phải JSON hợp lệ"},
+    {"name": "tuyến chỉ có một điểm", "task": "mau", "raw_output": "[\"A\"]", "expected": "FAIL", "why": "đầu là A nhưng cuối không phải D"}
+  ]
+}

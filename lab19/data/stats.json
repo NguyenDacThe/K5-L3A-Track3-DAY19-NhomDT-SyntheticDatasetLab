@@ -1,0 +1,187 @@
+{
+  "total_runs": 60,
+  "PASS": 12,
+  "FAIL": 48,
+  "ERROR": 0,
+  "total_check": true,
+  "pass_rate": 0.2,
+  "kept_samples": 12,
+  "rejected_samples": 48,
+  "num_tasks": 15,
+  "tasks_with_pass_and_fail": 8,
+  "tasks_only_pass": 0,
+  "tasks_only_fail": 7,
+  "tasks_with_pass_and_fail_ids": [
+    "delivery-10",
+    "delivery-11",
+    "delivery-13",
+    "delivery-14",
+    "delivery-3",
+    "delivery-6",
+    "delivery-8",
+    "delivery-9"
+  ],
+  "per_task": {
+    "delivery-0": {
+      "FAIL": 4
+    },
+    "delivery-1": {
+      "FAIL": 4
+    },
+    "delivery-10": {
+      "FAIL": 3,
+      "PASS": 1
+    },
+    "delivery-11": {
+      "FAIL": 3,
+      "PASS": 1
+    },
+    "delivery-12": {
+      "FAIL": 4
+    },
+    "delivery-13": {
+      "FAIL": 2,
+      "PASS": 2
+    },
+    "delivery-14": {
+      "PASS": 1,
+      "FAIL": 3
+    },
+    "delivery-2": {
+      "FAIL": 4
+    },
+    "delivery-3": {
+      "PASS": 3,
+      "FAIL": 1
+    },
+    "delivery-4": {
+      "FAIL": 4
+    },
+    "delivery-5": {
+      "FAIL": 4
+    },
+    "delivery-6": {
+      "FAIL": 3,
+      "PASS": 1
+    },
+    "delivery-7": {
+      "FAIL": 4
+    },
+    "delivery-8": {
+      "PASS": 1,
+      "FAIL": 3
+    },
+    "delivery-9": {
+      "FAIL": 2,
+      "PASS": 2
+    }
+  },
+  "fail_groups": [
+    [
+      "đi đường không tồn tại hoặc ngược chiều",
+      20
+    ],
+    [
+      "đi qua đường đóng",
+      15
+    ],
+    [
+      "sai định dạng (không đọc được một mảng JSON)",
+      10
+    ],
+    [
+      "sai điểm đầu hoặc đích",
+      2
+    ],
+    [
+      "hợp lệ nhưng đắt hơn tối ưu",
+      1
+    ]
+  ],
+  "fail_reasons": [
+    [
+      "Response could not be parsed as one JSON array.",
+      10
+    ],
+    [
+      "No directed road from 'A' to 'B'.",
+      7
+    ],
+    [
+      "No directed road from 'A' to 'D'.",
+      5
+    ],
+    [
+      "Road from 'C' to 'A' is closed.",
+      3
+    ],
+    [
+      "Road from 'A' to 'E' is closed.",
+      3
+    ],
+    [
+      "Road from 'B' to 'C' is closed.",
+      3
+    ],
+    [
+      "Road from 'D' to 'B' is closed.",
+      2
+    ],
+    [
+      "No directed road from 'A' to 'C'.",
+      2
+    ],
+    [
+      "No directed road from 'B' to 'A'.",
+      2
+    ],
+    [
+      "Road from 'D' to 'A' is closed.",
+      1
+    ],
+    [
+      "Road from 'A' to 'B' is closed.",
+      1
+    ],
+    [
+      "No directed road from 'G' to 'E'.",
+      1
+    ],
+    [
+      "No directed road from 'F' to 'D'.",
+      1
+    ],
+    [
+      "Road from 'D' to 'C' is closed.",
+      1
+    ],
+    [
+      "Route must start at C.",
+      1
+    ],
+    [
+      "No directed road from 'C' to 'A'.",
+      1
+    ],
+    [
+      "Route must start at E.",
+      1
+    ],
+    [
+      "Road from 'E' to 'A' is closed.",
+      1
+    ],
+    [
+      "No directed road from 'E' to 'D'.",
+      1
+    ],
+    [
+      "Route costs 10; minimum is 6.",
+      1
+    ]
+  ],
+  "error_reasons": [],
+  "models": [
+    "qwen2.5:1.5b"
+  ]
+}
