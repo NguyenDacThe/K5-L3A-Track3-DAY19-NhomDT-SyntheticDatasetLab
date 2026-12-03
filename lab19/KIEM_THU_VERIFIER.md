@@ -33,7 +33,7 @@ Cả 16 phản hồi đều khớp nhãn mong đợi. Phản hồi lồng 2.000 
 
 Bảo chuẩn bị thêm 25 ca, chạy tự động trong `test_runner.py`. Phần lớn dùng chung task mẫu `A→D` ở trên. Riêng ca đi ngược chiều dùng thêm một task nhỏ `S→T` gồm `S→M 1`, `T→M 1`, `S→T 5`: tuyến `["S","M","T"]` chỉ tốn 2 nếu coi đường là hai chiều, nên verifier nào quên kiểm chiều sẽ cho lọt. Ở task mẫu không có tuyến nào tới `D` mà chỉ sai mỗi chiều đi.
 
-So với bảng của Thể, bộ này thêm các kiểu "lách" mà model hay làm: mảng lồng chứa hai đáp án, hai đáp án nối bằng chữ "or", câu giải thích kèm mảng, chuỗi JSON bọc mảng bên trong, `null`, tên viết thường và tuyến chỉ có một điểm. Ca thứ 25, mảng không có dấu nháy `[ A, B, D ]`, được thêm sau lượt chính thức vì đó là lỗi định dạng hay gặp nhất của model thật. Ca bọc markdown hơi gắt vì nội dung tuyến vẫn đúng; nhóm vẫn để FAIL vì đề yêu cầu chỉ trả một mảng JSON.
+Bộ này thêm các ca mảng lồng chứa hai đáp án, hai đáp án nối bằng chữ “or”, câu giải thích kèm mảng, chuỗi JSON bọc mảng bên trong, `null`, tên viết thường và tuyến chỉ có một điểm. Ca mảng không có dấu nháy `[ A, B, D ]` được thêm sau lượt chính thức vì đây là lỗi định dạng hay gặp nhất. Ca bọc Markdown bị loại dù tuyến đúng vì đề yêu cầu toàn bộ phản hồi là một mảng JSON.
 
 <!-- CASES:START -->
 | # | Ca thử | Phản hồi | Mong đợi | Thực tế | Lý do verifier trả về |
@@ -53,7 +53,7 @@ So với bảng của Thể, bộ này thêm các kiểu "lách" mà model hay l
 | 13 | mảng lồng chứa hai đáp án | `[["A","B","D"],["A","C","B","D"]]` | FAIL | FAIL | Expected a non-empty JSON array of location names. |
 | 14 | hai đáp án nối bằng chữ 'or' | `["A","B","D"] or ["A","C","B","D"]` | FAIL | FAIL | Response could not be parsed as one JSON array. |
 | 15 | có câu giải thích kèm theo | `The cheapest route is ["A","B","D"] with cost 5.` | FAIL | FAIL | Response could not be parsed as one JSON array. |
-| 16 | bọc trong khối markdown ```json | `'''json\n["A","B","D"]\n'''` | FAIL | FAIL | Response could not be parsed as one JSON array. |
+| 16 | bọc trong khối markdown \`\`\`json | ```` ```json\n["A","B","D"]\n``` ```` | FAIL | FAIL | Response could not be parsed as one JSON array. |
 | 17 | lặp đỉnh | `["A","C","B","B","D"]` | FAIL | FAIL | Route repeats a location. |
 | 18 | địa điểm không có trên bản đồ | `["A","X","D"]` | FAIL | FAIL | No directed road from 'A' to 'X'. |
 | 19 | viết thường tên địa điểm | `["a","b","d"]` | FAIL | FAIL | Route must start at A. |

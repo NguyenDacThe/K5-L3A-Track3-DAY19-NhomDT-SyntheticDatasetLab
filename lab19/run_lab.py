@@ -18,6 +18,7 @@ Các lệnh:
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -192,8 +193,8 @@ def compute_stats(rows):
     for r in rows:
         per_task[r["task"]["task_id"]][r["status"]] += 1
     both = sorted(t for t, c in per_task.items() if c["PASS"] and c["FAIL"])
-    only_pass = sorted(t for t, c in per_task.items() if c["PASS"] and not c["FAIL"])
-    only_fail = sorted(t for t, c in per_task.items() if c["FAIL"] and not c["PASS"])
+    only_pass = sum(c["PASS"] == c.total() for c in per_task.values())
+    only_fail = sum(c["FAIL"] == c.total() for c in per_task.values())
     scored = p + f
     fail_reasons = Counter(r["reason"] for r in rows if r["status"] == "FAIL")
     fail_groups = Counter(fail_group(r["reason"]) for r in rows if r["status"] == "FAIL")
@@ -209,8 +210,8 @@ def compute_stats(rows):
         "rejected_samples": f,
         "num_tasks": len(per_task),
         "tasks_with_pass_and_fail": len(both),
-        "tasks_only_pass": len(only_pass),
-        "tasks_only_fail": len(only_fail),
+        "tasks_only_pass": only_pass,
+        "tasks_only_fail": only_fail,
         "tasks_with_pass_and_fail_ids": both,
         "per_task": {t: dict(c) for t, c in sorted(per_task.items())},
         "fail_groups": fail_groups.most_common(),
@@ -234,11 +235,13 @@ def stats_markdown(st, label):
         f"| {st['kept_samples']} | {st['tasks_with_pass_and_fail']} | {st['tasks_only_fail']} |",
     ]
     if not st["total_check"]:
-        out += ["", "**Cảnh báo: tổng lượt khác PASS + FAIL + ERROR, cần xem lại log.**"]
+        out += ["", "**Tổng lượt khác PASS + FAIL + ERROR. Kiểm tra lại log.**"]
     if st["fail_groups"]:
-        out += ["", "FAIL theo nhóm lý do: " + "; ".join(f"{name} {n}" for name, n in st["fail_groups"]) + "."]
+        groups = ", ".join(f"{name} ({n})" for name, n in st["fail_groups"])
+        out += ["", f"Các nhóm lỗi của lượt FAIL gồm {groups}."]
     if st["error_reasons"]:
-        out += ["", "ERROR: " + "; ".join(f"{reason} ({n})" for reason, n in st["error_reasons"][:3]) + "."]
+        reasons = ", ".join(f"{reason} ({n})" for reason, n in st["error_reasons"][:3])
+        out += ["", f"Các lỗi gọi model thường gặp gồm {reasons}."]
     return "\n".join(out)
 
 
@@ -305,6 +308,8 @@ def parse_seeds(text):
             seeds.extend(range(int(a), int(b) + 1))
         elif part:
             seeds.append(int(part))
+    if not seeds:
+        sys.exit("Cần ít nhất một seed.")
     if len(set(seeds)) != len(seeds):
         sys.exit("Mỗi seed chỉ được ghi một lần.")
     return seeds
@@ -319,61 +324,81 @@ def cmd_prompt(args):
     print(build_prompt(task))
 
 
+def pending_runs(rows, jobs, model, runs_path):
+    """Validate the saved part of this experiment before appending any results."""
+    pending = jobs.copy()
+    for row in rows:
+        key = (row["task"]["task_id"], row["run"])
+        if key not in pending:
+            sys.exit(f"{runs_path}: lượt {key} trùng hoặc nằm ngoài cấu hình chạy. Dùng --out khác.")
+        task, prompt, generation = pending.pop(key)
+        saved = (row["task"], row.get("prompt"), row.get("generation"), row.get("model"),
+                 row.get("system_prompt"), row.get("prompt_version"))
+        expected = (task, prompt, generation, model, SYSTEM_PROMPT, PROMPT_VERSION)
+        if saved != expected:
+            sys.exit(f"{runs_path}: lượt {key} dùng task, prompt hoặc cấu hình khác. Dùng --out khác.")
+    return pending
+
+
 def cmd_run(args):
     if args.runs < 1 or args.max_tokens < 1 or args.timeout <= 0:
         sys.exit("--runs, --max-tokens và --timeout phải dương.")
-    if not 0 <= args.temperature <= 2:
-        sys.exit("--temperature phải nằm trong [0, 2].")
+    if not 0 <= args.temperature <= 2 or not 0 <= args.top_p <= 1:
+        sys.exit("--temperature phải nằm trong [0, 2] và --top-p trong [0, 1].")
     out_dir = Path(args.out)
     runs_path = out_dir / "runs.jsonl"
 
-    done = set()
+    jobs = {}
+    for seed in parse_seeds(args.seeds):
+        task = make_task(seed)
+        prompt = build_prompt(task)
+        for run in range(1, args.runs + 1):
+            generation = {
+                "temperature": args.temperature,
+                "top_p": args.top_p,
+                "max_tokens": args.max_tokens,
+                "seed": seed * 1000 + run,
+            }
+            jobs[(task["task_id"], run)] = (task, prompt, generation)
+
+    pending = jobs
     if runs_path.exists():
-        if args.resume:
-            done = {(r["task"]["task_id"], r["run"]) for r in read_jsonl(runs_path)}
-            print(f"Chạy tiếp: đã có {len(done)} lượt trong {runs_path}")
-        else:
+        if not args.resume:
             sys.exit(f"{runs_path} đã tồn tại. Thêm --resume để chạy tiếp, "
                      "hoặc đổi --out để không ghi đè log cũ.")
+        rows = read_jsonl(runs_path)
+        pending = pending_runs(rows, jobs, args.model, runs_path)
+        print(f"Chạy tiếp: đã có {len(rows)} lượt trong {runs_path}")
+        if not pending:
+            export(out_dir, rows, args.readme_block, args.doc)
+            return
 
     problem = check_server(args.base_url, args.model, args.api_key)
     if problem:
         sys.exit(problem)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    seeds = parse_seeds(args.seeds)
-    total = len(seeds) * args.runs
-    n = 0
+    total = len(jobs)
+    completed = total - len(pending)
     with open(runs_path, "a", encoding="utf-8", newline="\n") as log:
-        for seed in seeds:
-            task = make_task(seed)
-            prompt = build_prompt(task)
-            for run in range(1, args.runs + 1):
-                n += 1
-                if (task["task_id"], run) in done:
-                    continue
-                gen = {
-                    "temperature": args.temperature,
-                    "top_p": args.top_p,
-                    "max_tokens": args.max_tokens,
-                    # seed riêng từng lượt: chạy lại cùng máy, cùng bản Ollama thì ra lại phản hồi cũ
-                    "seed": seed * 1000 + run,
-                }
-                t0 = time.time()
-                try:
-                    raw, meta = call_model(args.base_url, args.model, prompt, gen, args.timeout, args.api_key)
-                except Exception as e:  # lỗi mạng, timeout, máy chủ trả lỗi...
-                    rec = make_record(task, run, prompt, args.model, gen, None, "ERROR",
-                                      f"{type(e).__name__}: {e}",
-                                      {"latency_s": round(time.time() - t0, 2)})
-                else:
-                    status, reason = verify(task, raw)
-                    rec = make_record(task, run, prompt, args.model, gen, raw, status, reason,
-                                      {"latency_s": round(time.time() - t0, 2), "api": meta})
-                # ghi ngay từng dòng, máy treo giữa chừng vẫn còn log
-                log.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                log.flush()
-                print(f"[{n}/{total}] {task['task_id']} lượt {run}: {rec['status']} - {rec['reason']}")
+        for n, (key, job) in enumerate(pending.items(), completed + 1):
+            task_id, run = key
+            task, prompt, gen = job
+            t0 = time.monotonic()
+            try:
+                raw, meta = call_model(args.base_url, args.model, prompt, gen, args.timeout, args.api_key)
+            except Exception as e:  # lỗi mạng, timeout, máy chủ trả lỗi...
+                raw, status, reason = None, "ERROR", f"{type(e).__name__}: {e}"
+                extra = {}
+            else:
+                status, reason = verify(task, raw)
+                extra = {"api": meta}
+            extra["latency_s"] = round(time.monotonic() - t0, 2)
+            rec = make_record(task, run, prompt, args.model, gen, raw, status, reason, extra)
+            # ghi ngay từng dòng, máy treo giữa chừng vẫn còn log
+            log.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            log.flush()
+            print(f"[{n}/{total}] {task_id} lượt {run}: {status} - {reason}")
 
     export(out_dir, read_jsonl(runs_path), args.readme_block, args.doc)
 
@@ -456,6 +481,18 @@ def run_cases(path=CASES_FILE):
     return [(c, *verify(tasks[c["task"]], c["raw_output"])) for c in spec["cases"]]
 
 
+def case_output_markdown(raw):
+    shown = raw.replace("\n", "\\n") or "(rỗng)"
+    if len(shown) > 50:
+        shown = shown[:47] + "..."
+    shown = shown.replace("|", "\\|")
+    longest = max((len(match) for match in re.findall(r"`+", shown)), default=0)
+    fence = "`" * (longest + 1)
+    if shown.startswith("`") or shown.endswith("`") or (shown.startswith(" ") and shown.endswith(" ")):
+        shown = f" {shown} "
+    return f"{fence}{shown}{fence}"
+
+
 def cmd_cases(args):
     results = run_cases(args.file)
     lines = [
@@ -466,12 +503,10 @@ def cmd_cases(args):
     for i, (c, status, reason) in enumerate(results, 1):
         ok = status == c["expected"]
         wrong += not ok
-        shown = c["raw_output"].replace("\n", "\\n") or "(rỗng)"
-        if len(shown) > 50:
-            shown = shown[:47] + "..."
-        shown = shown.replace("|", "\\|").replace("`", "'")
+        name = c["name"].replace("|", "\\|").replace("`", "\\`")
+        shown = case_output_markdown(c["raw_output"])
         mark = status if ok else f"**{status} (lệch)**"
-        lines.append(f"| {i} | {c['name']} | `{shown}` | {c['expected']} | {mark} | {reason} |")
+        lines.append(f"| {i} | {name} | {shown} | {c['expected']} | {mark} | {reason} |")
     lines.append("")
     lines.append(f"Kết quả: {len(results) - wrong}/{len(results)} ca khớp nhãn mong đợi.")
     md = "\n".join(lines)

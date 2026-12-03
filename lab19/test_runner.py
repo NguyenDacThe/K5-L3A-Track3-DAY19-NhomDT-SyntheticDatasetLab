@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from lab19 import run_lab
 from lab19.environment import make_task, solve
@@ -82,6 +83,7 @@ class StatsAndRescoreTests(unittest.TestCase):
         self.assertEqual(st["total_runs"], 4)
         self.assertAlmostEqual(st["pass_rate"], 1 / 3, places=3)
         self.assertEqual(st["tasks_with_pass_and_fail"], 1)
+        self.assertEqual(st["tasks_only_fail"], 0)
 
     def test_reads_old_log_format(self):
         task = make_task(2)
@@ -94,6 +96,31 @@ class StatsAndRescoreTests(unittest.TestCase):
             (row,) = run_lab.read_jsonl(path)
         self.assertEqual(row["run"], 1)
         self.assertEqual(row["generation"], {"temperature": 0.7})
+
+
+class ResumeTests(unittest.TestCase):
+    def test_complete_run_exports_offline_and_rejects_changed_configuration(self):
+        task = make_task(0)
+        raw = json.dumps(solve(task)[0])
+        gen = {"temperature": 0.7, "top_p": 0.9, "max_tokens": 128, "seed": 1}
+        row = run_lab.make_record(task, 1, run_lab.build_prompt(task), "m", gen, raw,
+                                  *run_lab.verify(task, raw))
+        with tempfile.TemporaryDirectory() as directory:
+            runs = Path(directory) / "runs.jsonl"
+            run_lab.write_jsonl(runs, [row])
+            args = argparse.Namespace(
+                out=directory, seeds="0", runs=1, model="m", resume=True, temperature=0.7,
+                top_p=0.9, max_tokens=128, timeout=10, base_url="unused", api_key=None,
+                readme_block=None, doc=None,
+            )
+            with patch.object(run_lab, "check_server") as check_server:
+                quiet(run_lab.cmd_run, args)
+                self.assertEqual(run_lab.read_jsonl(Path(directory) / "accepted.jsonl"), [row])
+                args.temperature = 0.2
+                with self.assertRaisesRegex(SystemExit, "cấu hình khác"):
+                    quiet(run_lab.cmd_run, args)
+                check_server.assert_not_called()
+            self.assertEqual(run_lab.read_jsonl(runs), [row])
 
 
 if __name__ == "__main__":
