@@ -25,12 +25,12 @@ Dùng chung task mẫu đi từ `A` đến `D`. Các cạnh mở là `A→B = 2`
 
 ## Phan Gia Bảo
 
-- [ ] Chuẩn bị model miễn phí, ví dụ Ollama với `qwen2.5:1.5b`, và thử một prompt hoàn chỉnh. Nếu môi trường local trục trặc, có thể lấy phản hồi từ một model miễn phí trong các phiên mới rồi nhập phản hồi gốc vào chương trình chấm.
-- [ ] Chuẩn bị ca kiểm thử gồm hai tuyến tối ưu khác nhau, tuyến đi qua đường đóng, tuyến đi ngược chiều, tuyến hợp lệ nhưng đắt hơn, tuyến sai điểm đầu hoặc đích, phản hồi rỗng và phản hồi chứa nhiều đáp án.
-- [ ] Viết runner chạy nhiều lượt trên mỗi task. Mỗi dòng trong `runs.jsonl` lưu task đầy đủ, số thứ tự lượt, prompt, model, cấu hình sinh, phản hồi nguyên văn, nhãn và lý do. Với `ERROR`, lưu nguyên nhân và để phản hồi là `null`.
-- [ ] Xuất `accepted.jsonl` từ các lượt `PASS` và `rejected.jsonl` từ các lượt `FAIL`. Thêm chế độ đọc lại `runs.jsonl`, chấm các phản hồi đã có và tính lại số liệu mà không cần gọi model.
-- [ ] Chạy pilot **5 task × 3 lượt**, sau đó chốt cấu hình. Mục tiêu nội bộ cho lượt chính thức là **15 task × 4 lượt**, điều chỉnh theo tốc độ thực tế. Giữ kết quả pilot ngoài số liệu chính thức.
-- [ ] Viết `lab19/README.md` với thông tin nhóm, mục đích, điều kiện chấm, lệnh chạy, số liệu, kết quả thử verifier và giới hạn. Ghi việc dùng trợ lý AI để phân tích đề và lập kế hoạch.
+- [x] Chuẩn bị model miễn phí, ví dụ Ollama với `qwen2.5:1.5b`, và thử một prompt hoàn chỉnh. Nếu môi trường local trục trặc, có thể lấy phản hồi từ một model miễn phí trong các phiên mới rồi nhập phản hồi gốc vào chương trình chấm.
+- [x] Chuẩn bị ca kiểm thử gồm hai tuyến tối ưu khác nhau, tuyến đi qua đường đóng, tuyến đi ngược chiều, tuyến hợp lệ nhưng đắt hơn, tuyến sai điểm đầu hoặc đích, phản hồi rỗng và phản hồi chứa nhiều đáp án.
+- [x] Viết runner chạy nhiều lượt trên mỗi task. Mỗi dòng trong `runs.jsonl` lưu task đầy đủ, số thứ tự lượt, prompt, model, cấu hình sinh, phản hồi nguyên văn, nhãn và lý do. Với `ERROR`, lưu nguyên nhân và để phản hồi là `null`.
+- [x] Xuất `accepted.jsonl` từ các lượt `PASS` và `rejected.jsonl` từ các lượt `FAIL`. Thêm chế độ đọc lại `runs.jsonl`, chấm các phản hồi đã có và tính lại số liệu mà không cần gọi model.
+- [x] Chạy pilot **5 task × 3 lượt**, sau đó chốt cấu hình. Mục tiêu nội bộ cho lượt chính thức là **15 task × 4 lượt**, điều chỉnh theo tốc độ thực tế. Giữ kết quả pilot ngoài số liệu chính thức.
+- [x] Viết `lab19/README.md` với thông tin nhóm, mục đích, điều kiện chấm, lệnh chạy, số liệu, kết quả thử verifier và giới hạn. Ghi việc dùng trợ lý AI để phân tích đề và lập kế hoạch.
 
 ## Mốc ghép bài trong 105 phút
 
